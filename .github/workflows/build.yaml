@@ -7,9 +7,10 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        java: [8]
+        java: [17]
     steps:
     - uses: actions/checkout@v7
+    - uses: sbt/setup-sbt@v1
     - name: Cache
       uses: actions/cache@v6
       env:
