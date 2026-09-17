@@ -17,6 +17,9 @@ CommitGraph.propTypes = {
     index: PropTypes.number.isRequired,
     lane: PropTypes.number.isRequired,
     message: PropTypes.string.isRequired,
+    fullMessage: PropTypes.string.isRequired,
+    authorName: PropTypes.string.isRequired,
+    date: PropTypes.number.isRequired,
     parents: PropTypes.arrayOf(PropTypes.shape({
       index: PropTypes.number.isRequired,
       lane: PropTypes.number.isRequired,

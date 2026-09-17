@@ -57,6 +57,9 @@ trait NetworkControllerBase extends ControllerBase {
                   for (i <- Range(0, plotCommit.getRefCount)) yield getHeadOrTag(plotCommit.getRef(i).getName),
                   plotCommit.getId.getName,
                   plotCommit.getShortMessage,
+                  plotCommit.getFullMessage.trim,
+                  plotCommit.getAuthorIdent.getName,
+                  plotCommit.getCommitterIdent.getWhen.getTime,
                   getAvatarUrl(plotCommit.getAuthorIdent.getEmailAddress, 30),
                   month,
                   day
@@ -146,6 +149,9 @@ case class Commit(
   refs: Seq[Option[String]],
   id: String,
   message: String,
+  fullMessage: String,
+  authorName: String,
+  date: Long,
   avatarUrl: String,
   month: Option[Int],
   day: Option[Int])

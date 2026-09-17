@@ -157,6 +157,15 @@ class NetworkControllerSpec extends ScalatraFunSuite {
     }
   }
 
+  test("includes full message, author, and commit date for tooltips") {
+    get("/owner/repo/network/commits") {
+      status should equal(200)
+      body should include(""""fullMessage":"second commit"""")
+      body should include(""""authorName":"tester"""")
+      body should include regex """"date":\d+"""
+    }
+  }
+
   test("lists commits across all branches when all=1") {
     get("/owner/repo/network/commits", "all" -> "1") {
       status should equal(200)
