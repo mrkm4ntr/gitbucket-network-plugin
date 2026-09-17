@@ -24,6 +24,9 @@ class NetworkController extends NetworkControllerBase
 trait NetworkControllerBase extends ControllerBase {
   self: RepositoryService with AccountService with ReferrerAuthenticator with RequestCache =>
 
+  private val DefaultCount = 100
+  private val MaxCount = 1000
+
   get("/:owner/:repository/network")(referrersOnly { repository =>
     html.network(repository)
   })
@@ -64,7 +67,7 @@ trait NetworkControllerBase extends ControllerBase {
 
         val allBranches = params.get("all")
         val currentBranch = params.getOrElse("branch", repository.repository.defaultBranch)
-        val count = params.getOrElse("count", "100").toInt
+        val count = params.get("count").flatMap(_.toIntOption).filter(c => c > 0 && c <= MaxCount).getOrElse(DefaultCount)
         val repo = git.getRepository
         val revWalk = new PlotWalk(repo)
         revWalk.sort(RevSort.COMMIT_TIME_DESC)
