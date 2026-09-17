@@ -10,6 +10,7 @@ import gitbucket.core.util.{ReferrerAuthenticator, StringUtil}
 import gitbucket.core.util.Directory._
 import mrkm4ntr.gitbucket.html
 import org.eclipse.jgit.api.Git
+import org.eclipse.jgit.lib.AnyObjectId
 import org.eclipse.jgit.revplot.{PlotCommit, PlotCommitList, PlotLane, PlotWalk}
 import org.eclipse.jgit.revwalk.RevSort
 
@@ -24,6 +25,12 @@ class NetworkController extends NetworkControllerBase
 trait NetworkControllerBase extends ControllerBase {
   self: RepositoryService with AccountService with ReferrerAuthenticator with RequestCache =>
 
+  private val DefaultCount = 100
+  private val MaxCount = 10000
+
+  def parseCount(raw: Option[String]): Int =
+    raw.flatMap(_.toIntOption).filter(c => c > 0 && c <= MaxCount).getOrElse(DefaultCount)
+
   get("/:owner/:repository/network")(referrersOnly { repository =>
     html.network(repository)
   })
@@ -33,8 +40,14 @@ trait NetworkControllerBase extends ControllerBase {
     referrersOnly { repository =>
       Using.resource(Git.open(getRepositoryDir(repository.owner, repository.name))) { git =>
 
+        // Parent lookup is by commit id against the whole list, computed once up front, so
+        // traverse() below is O(n) instead of doing an O(n) `tail.find` per parent per commit.
+        def indexParentLookup(plotCommitList: List[(PlotCommit[PlotLane], Int)]): Map[AnyObjectId, (PlotCommit[PlotLane], Int)] =
+          plotCommitList.map { case (commit, index) => (commit.getId: AnyObjectId) -> (commit, index) }.toMap
+
         @tailrec
         def traverse(plotCommitList: List[(PlotCommit[PlotLane], Int)],
+                     indexById: Map[AnyObjectId, (PlotCommit[PlotLane], Int)],
                      nextCommitDate: Option[Date],
                      maxLane: Int,
                      result: List[Commit]): (Int, List[Commit]) = {
@@ -43,13 +56,14 @@ trait NetworkControllerBase extends ControllerBase {
             case (plotCommit, index) :: tail =>
               val (month, day) = getDateMarker(plotCommit.getCommitterIdent.getWhen, nextCommitDate)
               traverse(tail,
+                indexById,
                 Some(plotCommit.getCommitterIdent.getWhen),
                 maxLane max plotCommit.getLane.getPosition,
                 Commit(
                   index,
                   plotCommit.getLane.getPosition,
                   plotCommit.getParents.toList.map { revCommit =>
-                    tail.find { case (p, _) => p.getId == revCommit.getId } map { case (p, i) => Parent(i, p.getLane.getPosition) }
+                    indexById.get(revCommit.getId) map { case (p, i) => Parent(i, p.getLane.getPosition) }
                   },
                   for (i <- Range(0, plotCommit.getRefCount)) yield getHeadOrTag(plotCommit.getRef(i).getName),
                   plotCommit.getId.getName,
@@ -64,7 +78,7 @@ trait NetworkControllerBase extends ControllerBase {
 
         val allBranches = params.get("all")
         val currentBranch = params.getOrElse("branch", repository.repository.defaultBranch)
-        val count = params.getOrElse("count", "100").toInt
+        val count = parseCount(params.get("count"))
         val repo = git.getRepository
         val revWalk = new PlotWalk(repo)
         revWalk.sort(RevSort.COMMIT_TIME_DESC)
@@ -77,7 +91,8 @@ trait NetworkControllerBase extends ControllerBase {
           val plotCommitList = new PlotCommitList[PlotLane]
           plotCommitList.source(revWalk)
           plotCommitList.fillTo(count)
-          val result = traverse(plotCommitList.asScala.zipWithIndex.toList, None, 0, Nil)
+          val commitList = plotCommitList.asScala.zipWithIndex.toList
+          val result = traverse(commitList, indexParentLookup(commitList), None, 0, Nil)
           Serialization.write(Data(result._1, result._2.reverse, repository.branchList, currentBranch, repository.repository.defaultBranch, allBranches))(jsonFormats)
         } finally {
           revWalk.dispose()

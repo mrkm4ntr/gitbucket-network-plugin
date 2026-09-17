@@ -1,18 +1,19 @@
 require('babel-register');
-var jsdom = require('jsdom').jsdom;
 
-var exposedProperties = ['window', 'navigator', 'document'];
+const { JSDOM } = require('jsdom');
+const Enzyme = require('enzyme');
+const Adapter = require('enzyme-adapter-react-15');
 
-global.document = jsdom('');
-global.window = document.defaultView;
+const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/' });
 
-Object.keys(document.defaultView).forEach((property) => {
+global.window = dom.window;
+global.document = dom.window.document;
+global.navigator = { userAgent: 'node.js' };
+
+Object.getOwnPropertyNames(dom.window).forEach((property) => {
   if (typeof global[property] === 'undefined') {
-    exposedProperties.push(property);
-    global[property] = document.defaultView[property];
+    global[property] = dom.window[property];
   }
 });
 
-global.navigator = {
-  userAgent: 'node.js'
-};
+Enzyme.configure({ adapter: new Adapter() });

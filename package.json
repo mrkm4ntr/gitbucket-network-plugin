@@ -5,8 +5,7 @@
   "scripts": {
     "server": "webpack-dev-server",
     "build": "webpack",
-    "test": "find ./test/ -name '*.spec.js' | xargs mocha",
-    "coverage": "find ./test/ -name '*.spec.js' | xargs nyc _mocha"
+    "test": "mocha"
   },
   "author": "mrkm4ntr",
   "license": "Apache 2.0 Licence",
@@ -22,25 +21,29 @@
     "babel-loader": "^6.2.4",
     "babel-polyfill": "^6.9.1",
     "babel-preset-es2015": "^6.9.0",
-    "babel-preset-power-assert": "^1.0.0",
     "babel-preset-react": "^6.5.0",
     "babel-preset-stage-0": "^6.5.0",
     "babel-register": "^6.9.0",
-    "enzyme": "^2.3.0",
+    "enzyme": "^3.11.0",
+    "enzyme-adapter-react-15": "^1.4.4",
     "eslint": "^2.13.1",
     "eslint-config-airbnb": "^9.0.1",
     "eslint-loader": "^1.3.0",
     "eslint-plugin-import": "^1.9.2",
     "eslint-plugin-jsx-a11y": "^1.5.3",
     "eslint-plugin-react": "^5.2.2",
-    "jsdom": "^9.2.1",
-    "mocha": "^2.5.3",
-    "nyc": "^6.6.1",
-    "power-assert": "^1.4.1",
+    "jsdom": "^30.0.1",
+    "mocha": "^12.0.1",
     "react-addons-test-utils": "^15.1.0",
-    "sinon": "^1.17.4",
+    "react-test-renderer": "^15.7.0",
+    "sinon": "^22.1.0",
     "webpack": "^1.13.1",
     "webpack-dev-server": "^1.14.1"
+  },
+  "overrides": {
+    "enzyme": {
+      "cheerio": "1.0.0-rc.12"
+    }
   },
   "private": true
 }
