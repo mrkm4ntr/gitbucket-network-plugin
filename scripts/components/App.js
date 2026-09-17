@@ -171,7 +171,7 @@ export default class App extends React.Component {
               style={{ whiteSpace: 'nowrap' }}
             >Switch num of commits</div>
           </li>
-          {[100, 500, 1000].map(count =>
+          {[100, 500, 1000, 5000, 10000].map(count =>
             <MenuItem key={count} eventKey={count}>{count}</MenuItem>
           )}
         </DropdownButton>

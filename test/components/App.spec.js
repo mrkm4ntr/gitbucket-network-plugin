@@ -4,6 +4,7 @@ import { shallow } from 'enzyme';
 import sinon from 'sinon';
 import App from '../../scripts/components/App';
 import DropdownButton from 'react-bootstrap/lib/DropdownButton';
+import MenuItem from 'react-bootstrap/lib/MenuItem';
 import CommitGraph from '../../scripts/components/CommitGraph';
 
 describe('App', () => {
@@ -34,6 +35,12 @@ describe('App', () => {
     const countSelector = wrapper.find('#countSelector');
     const selectCount = wrapper.instance().selectCount;
     assert(countSelector.prop('onSelect') === selectCount);
+  });
+
+  it('offers the higher count options up to 10000', () => {
+    const wrapper = shallow(<App />, { disableLifecycleMethods: true });
+    const counts = wrapper.find('#countSelector').find(MenuItem).map(item => item.prop('eventKey'));
+    assert.deepStrictEqual(counts, [100, 500, 1000, 5000, 10000]);
   });
 
   it('can fetch data', () => {

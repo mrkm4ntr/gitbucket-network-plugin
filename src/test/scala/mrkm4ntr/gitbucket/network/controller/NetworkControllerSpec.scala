@@ -193,6 +193,22 @@ class NetworkControllerSpec extends ScalatraFunSuite {
     }
   }
 
+  // parseCount is pure, so its boundary behavior (including the raised 10000 ceiling) is
+  // checked directly rather than by generating thousands of real commits through JGit/HTTP.
+  test("parseCount clamps and falls back without needing a real request") {
+    val controller = new NetworkController {
+      override implicit def context: Context = buildContext()
+    }
+    assert(controller.parseCount(None) === 100)
+    assert(controller.parseCount(Some("not-a-number")) === 100)
+    assert(controller.parseCount(Some("-5")) === 100)
+    assert(controller.parseCount(Some("0")) === 100)
+    assert(controller.parseCount(Some("1")) === 1)
+    assert(controller.parseCount(Some("5000")) === 5000)
+    assert(controller.parseCount(Some("10000")) === 10000)
+    assert(controller.parseCount(Some("10001")) === 100)
+  }
+
   // Not covered here: requests for a repository getRepository() doesn't know about. That path
   // renders GitBucket's shared HTML error page (ReferrerAuthenticator -> NotFound() -> the core
   // `main`/`error` Twirl templates), which needs a fully populated SystemSettings/Context to
